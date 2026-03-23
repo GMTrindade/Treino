@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<title>Plano de Treino — Bluefit Aresta</title>
+
+<!-- PWA Manifest inline via JS -->
+<link id="manifest-link" rel="manifest" href="#">
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════
+   VARIÁVEIS & RESET
+══════════════════════════════════════ */
+:root {
+  --bg:#0a0a0a;
+  --surface:#111;
+  --card:#161616;
+  --border:#222;
+  --accent:#e8ff00;
+  --accent2:#ff4d00;
+  --text:#f0f0f0;
+  --muted:#666;
+  --green:#00e676;
+  --red:#ff1744;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ══════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════ */
+.container{max-width:1100px;margin:auto;padding:16px}
+
+.section-header{
+  display:flex;align-items:center;gap:10px;margin:30px 0 10px;
+}
+.section-header h2{
+  font-family:'Bebas Neue';
+  font-size:30px;
+  white-space:nowrap;
+}
+.section-line{flex:1;height:1px;background:var(--border)}
+
+/* ══════════════════════════════════════
+   GUIA DE MÚSCULOS
+══════════════════════════════════════ */
+.muscle-guide{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:1px;
+  background:var(--border);
+}
+.muscle-card{
+  background:var(--card);
+  padding:15px;
+}
+.muscle-name{color:var(--accent);font-family:'Bebas Neue';font-size:18px}
+.muscle-action{color:var(--accent2);font-size:11px}
+.muscle-desc{color:var(--muted);font-size:12px}
+
+/* ══════════════════════════════════════
+   AQUECIMENTO
+══════════════════════════════════════ */
+.warmup-box{
+  background:var(--card);
+  border-left:4px solid var(--accent2);
+  padding:20px;
+  margin:20px 0;
+}
+.badge{
+  display:inline-block;
+  background:rgba(232,255,0,0.1);
+  color:var(--accent);
+  padding:3px 6px;
+  font-size:11px;
+  margin:3px 3px 0 0;
+}
+
+/* ══════════════════════════════════════
+   DIA DE TREINO
+══════════════════════════════════════ */
+.day-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  margin-top:10px;
+  border-radius:2px;
+}
+.day-header{
+  padding:15px;
+  cursor:pointer;
+  border-left:4px solid var(--accent);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  user-select:none;
+}
+.day-name{font-family:'Bebas Neue';font-size:22px;line-height:1}
+.day-focus{font-size:11px;color:var(--muted);margin-top:2px}
+.day-toggle-icon{
+  font-size:20px;
+  color:var(--muted);
+  transition:transform 0.2s;
+  font-weight:300;
+}
+.day-card.open .day-toggle-icon{transform:rotate(45deg);color:var(--accent)}
+
+.day-body{display:none;padding:15px 15px 20px}
+.day-card.open .day-body{display:block}
+
+/* ══════════════════════════════════════
+   TABELA DE EXERCÍCIOS
+══════════════════════════════════════ */
+.ex-table{width:100%;border-collapse:collapse}
+.ex-table th{
+  font-size:10px;
+  color:var(--muted);
+  text-align:left;
+  padding:8px 8px 8px 0;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+.ex-table td{
+  padding:12px 8px 12px 0;
+  border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+.ex-table tr:last-child td{border-bottom:none}
+
+/* Checkbox coluna */
+.cb-col{width:36px;padding-right:4px!important}
+.ex-check{
+  width:22px;height:22px;
+  border:2px solid var(--border);
+  border-radius:4px;
+  background:transparent;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  transition:all .15s;
+  flex-shrink:0;
+}
+.ex-check.done{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#000;
+  box-shadow:0 0 6px rgba(232,255,0,0.6);
+}
+
+/* Nome exercício + reps */
+.ex-name-col .ex-name{font-size:14px;font-weight:500}
+.ex-name-col .ex-reps{font-size:12px;color:var(--accent);font-family:'DM Mono';margin-top:2px}
+.ex-name-col .ex-tip{font-size:11px;color:var(--muted);margin-top:2px}
+
+.ex-row.done-row .ex-name{color:var(--muted);text-decoration:line-through}
+
+/* Peso coluna */
+.weight-col{width:130px;min-width:130px}
+.weight-cell{display:flex;flex-direction:column;gap:4px}
+.weight-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.weight-input-wrap{display:flex;align-items:center;gap:4px}
+.weight-btn{
+  width:28px;height:28px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:16px;
+  border-radius:4px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .1s;
+  flex-shrink:0;
+}
+.weight-btn:active{background:var(--border)}
+.weight-input{
+  width:50px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text);
+  font-family:'DM Mono';
+  font-size:13px;
+  text-align:center;
+  padding:4px 0;
+  border-radius:4px;
+  -moz-appearance:textfield;
+}
+.weight-input::-webkit-outer-spin-button,
+.weight-input::-webkit-inner-spin-button{-webkit-appearance:none}
+.weight-suffix{font-size:11px;color:var(--muted)}
+.weight-last{font-size:10px;color:var(--muted);white-space:nowrap}
+.weight-last span{color:var(--accent2)}
+
+/* ══════════════════════════════════════
+   BOTÃO FINALIZAR TREINO
+══════════════════════════════════════ */
+.finish-btn{
+  display:block;
+  width:100%;
+  margin-top:16px;
+  padding:16px;
+  background:var(--accent);
+  color:#000;
+  font-family:'Bebas Neue';
+  font-size:20px;
+  letter-spacing:.08em;
+  border:none;
+  border-radius:2px;
+  cursor:pointer;
+  transition:opacity .15s, transform .1s;
+}
+.finish-btn:active{opacity:.85;transform:scale(.99)}
+.finish-btn.done-today{
+  background:var(--green);
+  color:#000;
+}
+.finish-btn:disabled{opacity:.5;cursor:default}
+
+/* ══════════════════════════════════════
+   CALENDÁRIO
+══════════════════════════════════════ */
+.calendar-section{margin-top:10px}
+.cal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;
+}
+.cal-month{font-family:'Bebas Neue';font-size:24px;color:var(--accent)}
+.cal-nav{
+  background:none;border:1px solid var(--border);
+  color:var(--text);font-size:18px;
+  width:36px;height:36px;border-radius:4px;cursor:pointer;
+  transition:background .1s;
+}
+.cal-nav:hover{background:var(--border)}
+
+.cal-grid{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:3px;
+}
+.cal-dow{
+  text-align:center;
+  font-size:10px;
+  color:var(--muted);
+  padding:6px 0;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+.cal-day{
+  aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;
+  font-family:'DM Mono';
+  border:1px solid transparent;
+  border-radius:4px;
+  cursor:pointer;
+  transition:all .1s;
+  position:relative;
+}
+.cal-day.empty{cursor:default}
+.cal-day.today{border-color:var(--accent);color:var(--accent)}
+.cal-day.status-done{background:rgba(0,230,118,.15);color:var(--green)}
+.cal-day.status-done::after{content:'✓';font-size:10px;position:absolute;bottom:2px;right:3px}
+.cal-day.status-miss{background:rgba(255,23,68,.1);color:var(--red)}
+.cal-day.status-miss::after{content:'✗';font-size:10px;position:absolute;bottom:2px;right:3px}
+.cal-day:not(.empty):hover{background:var(--border)}
+
+.cal-legend{
+  display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;
+}
+.cal-legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.cal-dot{width:10px;height:10px;border-radius:2px}
+.cal-dot.done{background:rgba(0,230,118,.4)}
+.cal-dot.miss{background:rgba(255,23,68,.3)}
+.cal-dot.today{border:1px solid var(--accent)}
+
+/* ══════════════════════════════════════
+   NUTRIÇÃO
+══════════════════════════════════════ */
+.meal{
+  background:var(--surface);
+  padding:15px;
+  border:1px solid var(--border);
+  margin-top:10px;
+  border-radius:2px;
+}
+.meal-h{
+  color:var(--accent2);
+  font-family:'Bebas Neue';
+  font-size:18px;
+}
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--accent);color:#000;
+  font-family:'Bebas Neue';font-size:18px;letter-spacing:.05em;
+  padding:12px 24px;border-radius:4px;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  z-index:999;white-space:nowrap;pointer-events:none;
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ══════════════════════════════════════
+   RESPONSIVO MOBILE
+══════════════════════════════════════ */
+@media(max-width:600px){
+  .weight-col{width:110px;min-width:110px}
+  .weight-input{width:42px}
+  .ex-table th:nth-child(3){display:none}
+  .ex-tip{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- ══ GUIA DE MÚSCULOS ══ -->
+  <div class="section-header">
+    <h2>Guia de Músculos</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="muscle-guide">
+    <div class="muscle-card"><span class="muscle-name">Peito</span><br><span class="muscle-action">Empurrar</span><p class="muscle-desc">Afasta o peso do corpo.</p></div>
+    <div class="muscle-card"><span class="muscle-name">Costas</span><br><span class="muscle-action">Puxar</span><p class="muscle-desc">Traz o peso para o corpo.</p></div>
+    <div class="muscle-card"><span class="muscle-name">Bíceps</span><br><span class="muscle-action">Dobrar braço</span><p class="muscle-desc">Traz a mão ao ombro.</p></div>
+    <div class="muscle-card"><span class="muscle-name">Tríceps</span><br><span class="muscle-action">Esticar braço</span><p class="muscle-desc">Afasta a mão do ombro.</p></div>
+    <div class="muscle-card"><span class="muscle-name">Ombro</span><br><span class="muscle-action">Levantar braço</span><p class="muscle-desc">Eleva o braço.</p></div>
+    <div class="muscle-card"><span class="muscle-name">Perna</span><br><span class="muscle-action">Empurrar</span><p class="muscle-desc">Move o corpo.</p></div>
+  </div>
+
+  <!-- ══ AQUECIMENTO ══ -->
+  <div class="section-header">
+    <h2>Aquecimento (Evita Lesão)</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="warmup-box">
+    <p><b>🔥 Como aquecer nas máquinas:</b></p>
+    <p style="color:var(--muted);margin-top:8px">
+      Coloque metade do peso e faça 15 repetições lentas. Isso prepara articulações, ativa o músculo e evita lesão.
+    </p>
+    <div style="margin-top:10px">
+      <span class="badge">Peito: 1x leve no Chest Press</span>
+      <span class="badge">Costas: 1x leve na Puxada</span>
+      <span class="badge">Perna: 1x leve no Leg Press</span>
+    </div>
+  </div>
+
+  <!-- ══ TREINOS ══ -->
+  <div class="section-header">
+    <h2>Treinos</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <!-- SEGUNDA -->
+  <div class="day-card open" data-day="segunda">
+    <div class="day-header" onclick="toggleDay(this)">
+      <div><div class="day-name">Segunda</div><div class="day-focus">Empurrar</div></div>
+      <div class="day-toggle-icon">+</div>
+    </div>
+    <div class="day-body">
+      <table class="ex-table">
+        <thead><tr><th class="cb-col"></th><th>Exercício</th><th>Dica</th><th class="weight-col">Peso</th></tr></thead>
+        <tbody>
+          <tr class="ex-row" data-id="seg_chest_press">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Chest Press</div><div class="ex-reps">4 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Sinta o peito, não o ombro</td>
+            <td class="weight-col"><div class="weight-cell" data-id="seg_chest_press"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="seg_peck_deck">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Peck Deck</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Controle a volta</td>
+            <td class="weight-col"><div class="weight-cell" data-id="seg_peck_deck"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="seg_shoulder_press">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Shoulder Press</div><div class="ex-reps">3 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Não desça demais</td>
+            <td class="weight-col"><div class="weight-cell" data-id="seg_shoulder_press"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="seg_triceps_polia">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Tríceps Polia</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Cotovelo fixo</td>
+            <td class="weight-col"><div class="weight-cell" data-id="seg_triceps_polia"></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="finish-btn" onclick="finishToday(this,'segunda')">✔ FINALIZAR TREINO DE SEGUNDA</button>
+    </div>
+  </div>
+
+  <!-- TERÇA -->
+  <div class="day-card" data-day="terca">
+    <div class="day-header" onclick="toggleDay(this)">
+      <div><div class="day-name">Terça</div><div class="day-focus">Puxar</div></div>
+      <div class="day-toggle-icon">+</div>
+    </div>
+    <div class="day-body">
+      <table class="ex-table">
+        <thead><tr><th class="cb-col"></th><th>Exercício</th><th>Dica</th><th class="weight-col">Peso</th></tr></thead>
+        <tbody>
+          <tr class="ex-row" data-id="ter_puxada">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Puxada</div><div class="ex-reps">4 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Puxe com as costas</td>
+            <td class="weight-col"><div class="weight-cell" data-id="ter_puxada"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="ter_remada">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Remada</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Cotovelo para trás</td>
+            <td class="weight-col"><div class="weight-cell" data-id="ter_remada"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="ter_face_pull">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Face Pull</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Ativa ombro posterior</td>
+            <td class="weight-col"><div class="weight-cell" data-id="ter_face_pull"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="ter_rosca">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Rosca</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Sem balançar</td>
+            <td class="weight-col"><div class="weight-cell" data-id="ter_rosca"></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="finish-btn" onclick="finishToday(this,'terca')">✔ FINALIZAR TREINO DE TERÇA</button>
+    </div>
+  </div>
+
+  <!-- QUARTA -->
+  <div class="day-card" data-day="quarta">
+    <div class="day-header" onclick="toggleDay(this)">
+      <div><div class="day-name">Quarta</div><div class="day-focus">Pernas</div></div>
+      <div class="day-toggle-icon">+</div>
+    </div>
+    <div class="day-body">
+      <table class="ex-table">
+        <thead><tr><th class="cb-col"></th><th>Exercício</th><th>Dica</th><th class="weight-col">Peso</th></tr></thead>
+        <tbody>
+          <tr class="ex-row" data-id="qua_leg_press">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Leg Press</div><div class="ex-reps">4 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Não travar joelho</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qua_leg_press"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="qua_extensora">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Extensora</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Segura no topo</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qua_extensora"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="qua_flexora">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Flexora</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Controle total</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qua_flexora"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="qua_panturrilha">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Panturrilha</div><div class="ex-reps">4 × 15</div></td>
+            <td style="font-size:12px;color:var(--muted)">Amplitude máxima</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qua_panturrilha"></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="finish-btn" onclick="finishToday(this,'quarta')">✔ FINALIZAR TREINO DE QUARTA</button>
+    </div>
+  </div>
+
+  <!-- QUINTA -->
+  <div class="day-card" data-day="quinta">
+    <div class="day-header" onclick="toggleDay(this)">
+      <div><div class="day-name">Quinta</div><div class="day-focus">Empurrar B</div></div>
+      <div class="day-toggle-icon">+</div>
+    </div>
+    <div class="day-body">
+      <table class="ex-table">
+        <thead><tr><th class="cb-col"></th><th>Exercício</th><th>Dica</th><th class="weight-col">Peso</th></tr></thead>
+        <tbody>
+          <tr class="ex-row" data-id="qui_supino_inclinado">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Supino Máquina Inclinado</div><div class="ex-reps">4 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Foque na parte superior do peito</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qui_supino_inclinado"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="qui_elevacao_lateral">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Elevação Lateral Máquina</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Não eleve acima do ombro</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qui_elevacao_lateral"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="qui_triceps_corda">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Tríceps Corda Polia</div><div class="ex-reps">3 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Abre a corda no final</td>
+            <td class="weight-col"><div class="weight-cell" data-id="qui_triceps_corda"></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="finish-btn" onclick="finishToday(this,'quinta')">✔ FINALIZAR TREINO DE QUINTA</button>
+    </div>
+  </div>
+
+  <!-- SÁBADO -->
+  <div class="day-card" data-day="sabado">
+    <div class="day-header" onclick="toggleDay(this)">
+      <div><div class="day-name">Sábado</div><div class="day-focus">Pernas B</div></div>
+      <div class="day-toggle-icon">+</div>
+    </div>
+    <div class="day-body">
+      <table class="ex-table">
+        <thead><tr><th class="cb-col"></th><th>Exercício</th><th>Dica</th><th class="weight-col">Peso</th></tr></thead>
+        <tbody>
+          <tr class="ex-row" data-id="sab_leg_press">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Leg Press</div><div class="ex-reps">4 × 12</div></td>
+            <td style="font-size:12px;color:var(--muted)">Controle total</td>
+            <td class="weight-col"><div class="weight-cell" data-id="sab_leg_press"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="sab_stiff">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Stiff</div><div class="ex-reps">3 × 10</div></td>
+            <td style="font-size:12px;color:var(--muted)">Alongamento do posterior</td>
+            <td class="weight-col"><div class="weight-cell" data-id="sab_stiff"></div></td>
+          </tr>
+          <tr class="ex-row" data-id="sab_panturrilha">
+            <td class="cb-col"><div class="ex-check" onclick="toggleCheck(this)"></div></td>
+            <td class="ex-name-col"><div class="ex-name">Panturrilha</div><div class="ex-reps">4 × 15</div></td>
+            <td style="font-size:12px;color:var(--muted)">Segura no topo</td>
+            <td class="weight-col"><div class="weight-cell" data-id="sab_panturrilha"></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="finish-btn" onclick="finishToday(this,'sabado')">✔ FINALIZAR TREINO DE SÁBADO</button>
+    </div>
+  </div>
+
+  <!-- ══ CALENDÁRIO ══ -->
+  <div class="section-header">
+    <h2>Calendário de Consistência</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="calendar-section">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="calNav(-1)">‹</button>
+      <div class="cal-month" id="cal-month-label"></div>
+      <button class="cal-nav" onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend">
+      <div class="cal-legend-item"><div class="cal-dot done"></div> Concluído</div>
+      <div class="cal-legend-item"><div class="cal-dot miss"></div> Não treinou</div>
+      <div class="cal-legend-item"><div class="cal-dot today"></div> Hoje</div>
+    </div>
+  </div>
+
+  <!-- ══ NUTRIÇÃO ══ -->
+  <div class="section-header">
+    <h2>Nutrição</h2>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="meal"><div class="meal-h">Pré-Treino</div><p>Banana + aveia OU pão + ovos (ESSENCIAL)</p></div>
+  <div class="meal"><div class="meal-h">Café</div><p>4 ovos + pão</p></div>
+  <div class="meal"><div class="meal-h">Almoço</div><p>Arroz + feijão + carne</p></div>
+
+  <div style="height:32px"></div>
+
+</div><!-- /container -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ─── UTILS ───────────────────────────── */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+/* ─── STORAGE ─────────────────────────── */
+function load(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+}
+function save(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+/* Estado em memória */
+let checks   = load('treino_checks',  {});  // {exId: true/false}
+let weights  = load('treino_weights', {});  // {exId: {current, last}}
+let calendar = load('treino_calendar',{});  // {'YYYY-MM-DD': 'done'|'miss'}
+
+/* ─── TOGGLE DIA ──────────────────────── */
+function toggleDay(header) {
+  header.parentElement.classList.toggle('open');
+}
+
+/* ─── CHECKBOX ────────────────────────── */
+function toggleCheck(el) {
+  const row = el.closest('.ex-row');
+  const id  = row.dataset.id;
+  const done = el.classList.toggle('done');
+  el.textContent = done ? '✓' : '';
+  row.classList.toggle('done-row', done);
+  checks[id] = done;
+  save('treino_checks', checks);
+}
+
+/* ─── CAMPO DE PESO ───────────────────── */
+function buildWeightCell(container) {
+  const id = container.dataset.id;
+  const data = weights[id] || {current: '', last: ''};
+
+  container.innerHTML = `
+    <div class="weight-label">kg usado</div>
+    <div class="weight-input-wrap">
+      <button class="weight-btn" onclick="stepWeight('${id}',-2.5)">−</button>
+      <input class="weight-input" type="number" min="0" step="2.5"
+             value="${data.current || ''}" placeholder="0"
+             oninput="onWeightInput('${id}', this.value)">
+      <button class="weight-btn" onclick="stepWeight('${id}',2.5)">+</button>
+    </div>
+    ${data.last ? `<div class="weight-last">Anterior: <span>${data.last}kg</span></div>` : ''}
+  `;
+}
+
+function onWeightInput(id, val) {
+  if (!weights[id]) weights[id] = {current:'', last:''};
+  weights[id].current = val;
+  save('treino_weights', weights);
+}
+
+function stepWeight(id, delta) {
+  if (!weights[id]) weights[id] = {current: 0, last:''};
+  let cur = parseFloat(weights[id].current) || 0;
+  cur = Math.max(0, Math.round((cur + delta) * 2) / 2);
+  weights[id].current = cur;
+  save('treino_weights', weights);
+
+  // Atualiza input
+  const cells = $$(`[data-id="${id}"]`);
+  cells.forEach(c => {
+    const inp = c.querySelector('.weight-input');
+    if (inp) inp.value = cur;
+  });
+}
+
+/* ─── FINALIZAR TREINO ────────────────── */
+function finishToday(btn, dayName) {
+  const todayKey = today();
+  calendar[todayKey] = 'done';
+  save('treino_calendar', calendar);
+
+  /* Salva peso atual como "último treino" para próxima vez */
+  btn.closest('.day-body').querySelectorAll('.ex-row').forEach(row => {
+    const id = row.dataset.id;
+    if (id && weights[id] && weights[id].current !== '') {
+      weights[id].last = weights[id].current;
+    }
+  });
+  save('treino_weights', weights);
+
+  btn.textContent = '✅ TREINO CONCLUÍDO!';
+  btn.classList.add('done-today');
+  btn.disabled = true;
+
+  renderCalendar();
+  showToast('Treino salvo! 💪');
+}
+
+/* ─── TOAST ───────────────────────────── */
+let toastTimer;
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* ─── CALENDÁRIO ──────────────────────── */
+let calYear, calMonth;
+(function initCal(){
+  const n = new Date();
+  calYear  = n.getFullYear();
+  calMonth = n.getMonth();
+})();
+
+function calNav(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+const MONTHS_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                   'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DOWS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+function renderCalendar() {
+  const label = $('#cal-month-label');
+  const grid  = $('#cal-grid');
+  label.textContent = `${MONTHS_PT[calMonth]} ${calYear}`;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const todayStr = today();
+
+  let html = DOWS.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+  // Espaços vazios antes do 1º dia
+  for (let i=0; i<firstDay; i++) html += `<div class="cal-day empty"></div>`;
+
+  for (let d=1; d<=daysInMonth; d++) {
+    const key = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const status = calendar[key] || '';
+    const isToday = key === todayStr;
+    const classes = ['cal-day', isToday?'today':'', status?`status-${status}`:''].filter(Boolean).join(' ');
+    html += `<div class="${classes}" onclick="toggleCalDay('${key}')">${d}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+function toggleCalDay(key) {
+  const current = calendar[key] || '';
+  const next = current === '' ? 'done' : current === 'done' ? 'miss' : '';
+  if (next === '') delete calendar[key]; else calendar[key] = next;
+  save('treino_calendar', calendar);
+  renderCalendar();
+}
+
+/* ─── INICIALIZAÇÃO ───────────────────── */
+function init() {
+  /* Renderiza células de peso */
+  $$('.weight-cell[data-id]').forEach(buildWeightCell);
+
+  /* Restaura checkboxes */
+  $$('.ex-row[data-id]').forEach(row => {
+    const id = row.dataset.id;
+    if (checks[id]) {
+      const cb = row.querySelector('.ex-check');
+      cb.classList.add('done');
+      cb.textContent = '✓';
+      row.classList.add('done-row');
+    }
+  });
+
+  renderCalendar();
+}
+
+init();
+
+/* ─── PWA: MANIFEST INLINE ────────────── */
+const manifest = {
+  name: "Treino Bluefit",
+  short_name: "Treino",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#0a0a0a",
+  theme_color: "#0a0a0a",
+  description: "Plano de treino interativo",
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230a0a0a'/><text y='.9em' font-size='80' x='10'>💪</text></svg>", sizes: "192x192", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+
+/* ─── PWA: SERVICE WORKER INLINE ─────── */
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE = 'treino-v1';
+const ASSETS = ['./'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(()=>{})));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    fetch(e.request).catch(() => caches.match(e.request))
+  );
+});
+  `;
+  const swBlob = new Blob([swCode], {type:'text/javascript'});
+  const swUrl  = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+</script>
+
+</body>
+</html>
